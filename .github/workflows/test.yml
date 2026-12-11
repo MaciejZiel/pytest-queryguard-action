@@ -92,3 +92,35 @@ jobs:
         run: |
           test "$EXIT_CODE" = "0"
           python -c 'import json; d = json.load(open("test-project/baseline.sarif")); assert d["runs"][0]["results"] == [], d'
+
+  uv-env:
+    # A uv-managed environment has no pip: the action must install the
+    # plugin with uv instead of failing with "No module named pip".
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up uv and a venv without pip
+        run: |
+          pipx install uv
+          uv venv --python 3.12 "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: The venv has no pip
+        run: |
+          if python -m pip --version; then echo "pip is present"; exit 1; fi
+      - name: Run the action
+        id: report
+        uses: ./
+        with:
+          working-directory: test-project
+          sarif-file: report.sarif
+          fail: "false"
+          upload: "false"
+          compare: "false"
+      - name: The plugin ran from the uv venv
+        env:
+          EXIT_CODE: ${{ steps.report.outputs.exit-code }}
+        run: |
+          test "$EXIT_CODE" = "1"
+          python -c 'import pytest_queryguard, sys; print(pytest_queryguard.__version__, sys.prefix)'
+          python -c 'import json; (r,) = json.load(open("test-project/report.sarif"))["runs"][0]["results"]; assert r["ruleId"] == "queryguard/relationship-load", r'
