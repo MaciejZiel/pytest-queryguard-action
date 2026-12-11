@@ -46,6 +46,11 @@ jobs:
 Install your own project and its test dependencies first; the action installs
 the plugin and runs `python -m pytest` in the active Python.
 
+It works in pip and in uv environments: if the active Python has no pip (a
+`uv sync` or `uv venv` environment), the plugin is installed with
+`uv pip install`, so `uv` must be on `PATH` (for example via
+`astral-sh/setup-uv`).
+
 The inputs (`pytest-args`, `baseline`, `fail`, `upload`, `compare`,
 `comment`, `trend`, `lint`, `working-directory` and others), the outputs and
 the permissions each feature needs are described in
